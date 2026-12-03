@@ -37,3 +37,8 @@ As referências ficam na gaveta "referencias" e sincronizam entre aparelhos; o l
 Clique com o botão direito (no celular, toque longo) numa palavra sem espaço, como "ficavanoite" ou "aí.Isso", e o app oferece a correção. Um segundo clique direito na mesma palavra abre o menu normal do navegador.
 A aba Palavras também lista as grudadas do capítulo.
 A lista de palavras (dados/lista-pt.txt) vem do wordfreq, de Robyn Speer, licença CC BY-SA 4.0.
+
+## Corretor (aba Revisão)
+
+"Corrigir capítulo" usa o LanguageTool (api.languagetool.org, gratuito, sem chave): vírgula e pontuação em azul, gramática em amarelo, ortografia em vermelho, estilo em roxo. Limite da API pública: 20 pedidos e 75 KB por minuto. Se o navegador não alcançar a API, o pedido passa pela função netlify/edge-functions/mundovinik-corretor.js.
+"Só vírgulas" usa o Claude com as regras de Bechara, Celso Cunha e Othon M. Garcia.

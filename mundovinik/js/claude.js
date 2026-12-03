@@ -41,19 +41,19 @@ Não mexa em estilo, ritmo, repetição proposital, escolha de palavras nem em f
 Responda SOMENTE com um array JSON, sem nada antes ou depois:
 [{"original":"trecho exato do texto, de 1 a 8 palavras, copiado letra por letra, incluindo a palavra errada","correcao":"o mesmo trecho já corrigido","tipo":"ortografia|acentuação|crase|concordância|regência|pontuação|digitação","motivo":"explicação curta, em até 12 palavras"}]
 Se não houver erro, responda [].`,
-  async revisar(body, soSelecao) {
+  async revisar(body, soSelecao, sys) {
     const M = Manuscrito;
     await M.saveNow();
     let texto = soSelecao ? String(getSelection()).trim() : this.textoCap(M.cur.html);
     if (!texto) { body.querySelector('#revres').innerHTML = '<p class="small muted">Selecione um trecho no texto antes.</p>'; return; }
     const partes = []; let atual = '';
     texto.split('\n\n').forEach(p => { if ((atual + p).length > 12000 && atual) { partes.push(atual); atual = ''; } atual += p + '\n\n'; }); if (atual.trim()) partes.push(atual);
-    const res = $('#revres'); const btns = $$('#revgo,#revsel'); btns.forEach(b => b.disabled = true);
+    const res = $('#revres'); const btns = $$('#revgo,#revsel,#revvirg'); btns.forEach(b => b.disabled = true);
     M.rev = [];
     try {
       for (let i = 0; i < partes.length; i++) {
         res.innerHTML = `<p class="small muted">Lendo ${partes.length > 1 ? `parte ${i + 1} de ${partes.length}` : 'o capítulo'}… ${M.rev.length} ${M.rev.length === 1 ? 'correção' : 'correções'} até agora</p>`;
-        const out = await this.chamar({ system: this.SYS_REV, texto: `Capítulo: ${M.cur.title}\n\n${partes[i]}`, max: 6000, onParcial: t => { const n = (t.match(/"original"/g) || []).length; res.firstElementChild.textContent = `Lendo… ${M.rev.length + n} ${M.rev.length + n === 1 ? 'correção' : 'correções'} até agora`; } });
+        const out = await this.chamar({ system: sys || this.SYS_REV, texto: `Capítulo: ${M.cur.title}\n\n${partes[i]}`, max: 6000, onParcial: t => { const n = (t.match(/"original"/g) || []).length; res.firstElementChild.textContent = `Lendo… ${M.rev.length + n} ${M.rev.length + n === 1 ? 'correção' : 'correções'} até agora`; } });
         this.json(out).forEach(c => { if (c && c.original && c.correcao && c.original !== c.correcao) M.rev.push({ ...c, id: DB.uid() }); });
       }
       M.rev.forEach(c => c.achou = this.marcar(c));
@@ -94,15 +94,36 @@ Se não houver erro, responda [].`,
     });
     $('#revall').onclick = () => { vivos.filter(c => c.achou).forEach(c => fim(c, true)); this.listaRev(); };
   },
+  SYS_VIRG: `Você é revisor especializado em pontuação do português do Brasil, contratado por um escritor de ficção. Revise SÓ as vírgulas (e o ponto e vírgula quando substitui vírgula), pela norma de Bechara, Celso Cunha e Othon M. Garcia.
+Aponte vírgula que FALTA:
+- isolando vocativo ("Isso é seu, Cícero"), aposto explicativo, oração adjetiva explicativa (com "que", "o qual"), oração ou expressão intercalada (isto é, por exemplo, ou seja, aliás, além disso, no entanto deslocado);
+- depois de oração subordinada adverbial anteposta ("Quando ele chegou, ...") e de adjunto adverbial anteposto longo;
+- antes de mas, porém, contudo, todavia, entretanto, logo, pois (explicativo), senão;
+- entre orações coordenadas sem conjunção, entre termos de enumeração, antes de "e" quando os sujeitos são diferentes e a frase fica ambígua, ou quando o "e" tem valor de "mas";
+- no lugar de verbo omitido (zeugma) e entre lugar e data.
+Aponte vírgula que SOBRA (erro):
+- entre sujeito e verbo, entre verbo e complemento, entre nome e seu complemento, antes de oração adjetiva restritiva, antes de "que" integrante.
+NÃO aponte: vírgula opcional (adjunto curto deslocado, "e" com mesmo sujeito), escolhas de ritmo do autor, fala oral de personagem, travessões de diálogo ("— Vou — disse ele."), ponto e vírgula estilístico.
+Responda SOMENTE com um array JSON, sem nada antes ou depois:
+[{"original":"trecho exato do texto, de 2 a 8 palavras, copiado letra por letra","correcao":"o mesmo trecho com a vírgula posta ou tirada","tipo":"falta vírgula|vírgula sobrando","motivo":"a regra em até 12 palavras"}]
+Se estiver tudo certo, responda [].`,
   abaRevisao(body) {
-    body.innerHTML = `<p class="small muted" style="margin:0">O Claude lê o capítulo e aponta erros de português: ortografia, acentuação, crase, concordância, pontuação. Ele não reescreve nada; você aceita ou ignora cada correção.</p>
-      <div class="row"><button class="btn pri sm" id="revgo">Revisar capítulo</button><button class="btn sm" id="revsel">Só o trecho selecionado</button></div>
-      <div id="revres" style="display:flex;flex-direction:column;gap:8px"></div>`;
+    body.innerHTML = `<div class="revsec"><b class="small">Corretor de português</b>
+      <p class="small muted" style="margin:0">Vírgula, pontuação, crase, concordância, regência, ortografia e repetições, marcados no texto como no Word. Gratuito, não usa a chave do Claude.</p>
+      <div class="row"><button class="btn pri sm" id="ltgo">Corrigir capítulo</button></div>
+      <div id="ltres" style="display:flex;flex-direction:column;gap:8px"></div></div>
+      <div class="revsec"><b class="small">Revisão com o Claude</b>
+      <p class="small muted" style="margin:0">O Claude lê o capítulo como um revisor humano e pega o que regra automática não pega. "Só vírgulas" segue Bechara, Celso Cunha e Othon Garcia e explica a regra de cada uma.</p>
+      <div class="row"><button class="btn sm" id="revgo">Revisar capítulo</button><button class="btn sm" id="revvirg">Só vírgulas</button><button class="btn sm" id="revsel">Só o trecho selecionado</button></div>
+      <div id="revres" style="display:flex;flex-direction:column;gap:8px"></div></div>`;
     let sel = '';
     $('#revsel').onmousedown = () => { sel = String(getSelection()); };
     $('#revgo').onclick = () => this.revisar(body, false);
-    $('#revsel').onclick = () => { if (!sel.trim()) { $('#revres').innerHTML = '<p class="small muted">Selecione um trecho no texto antes.</p>'; return; } const r = getSelection(); this.revisarTexto(sel); };
+    $('#revvirg').onclick = () => this.revisar(body, false, this.SYS_VIRG);
+    $('#revsel').onclick = () => { if (!sel.trim()) { $('#revres').innerHTML = '<p class="small muted">Selecione um trecho no texto antes.</p>'; return; } this.revisarTexto(sel); };
+    $('#ltgo').onclick = () => Corretor.checar();
     if (Manuscrito.rev) { Manuscrito.rev.filter(c => !c.feito).forEach(c => c.achou = this.marcar(c)); this.listaRev(); }
+    Corretor.remarcar();
   },
   async revisarTexto(t) {
     const M = Manuscrito; M.rev = []; const res = $('#revres');

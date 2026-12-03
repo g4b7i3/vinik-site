@@ -138,6 +138,7 @@ const Manuscrito = App.views.manuscrito = {
       if (fn) this.editNote(fn);
       const mk = e.target.closest('mark.rep');
       if (mk) Banco.pop(mk, mk.textContent, t => { mk.replaceWith(document.createTextNode(t)); $('#ed').normalize(); this.save(); this.liveCount(); }, mk);
+      const lt = e.target.closest('mark.lt'); if (lt) Corretor.pop(lt);
       const gr = e.target.closest('mark.gruda');
       if (gr) { const r = document.createRange(); r.selectNodeContents(gr); const b = gr.getBoundingClientRect(); Grudadas.menu(r, gr.textContent, b.left, b.bottom, (rg, t) => { gr.replaceWith(document.createTextNode(t)); $('#ed').normalize(); this.save(); this.liveCount(); if (this.asideTab === 'rep') this.renderAside(); }); }
     });
@@ -517,8 +518,8 @@ const Manuscrito = App.views.manuscrito = {
     let ms = $$('#ed mark'); if (!ms.length) return;
     if (fromInput) {
       const s = getSelection(); const inMark = s.anchorNode && s.anchorNode.parentElement?.closest('mark'); if (!inMark) return;
-      if (inMark.classList.contains('rev')) { inMark.replaceWith(...inMark.childNodes); $('#ed').normalize(); return; }
-      ms = ms.filter(m => !m.classList.contains('rev'));
+      if (inMark.classList.contains('rev') || inMark.classList.contains('lt')) { inMark.replaceWith(...inMark.childNodes); $('#ed').normalize(); return; }
+      ms = ms.filter(m => !m.classList.contains('rev') && !m.classList.contains('lt'));
     }
     ms.forEach(m => m.replaceWith(...m.childNodes)); $('#ed').normalize();
   },
