@@ -102,7 +102,7 @@ const Grudadas = {
     $('[data-ig]', pop).onclick = () => { this.ignorar(texto); fechar(); };
     $('[data-sin]', pop).onclick = () => {
       fechar(); const rect = range.getBoundingClientRect();
-      Banco.pop({ getBoundingClientRect: () => rect }, texto.replace(/[.,;:!?…].*$/, ''), t => aoTrocar(range, t));
+      Banco.pop({ getBoundingClientRect: () => rect }, texto.replace(/[.,;:!?…].*$/, ''), t => aoTrocar(range, t), range.startContainer);
     };
   },
   ignoradas() { try { return new Set(JSON.parse(localStorage.getItem('mv_ignoradas') || '[]')); } catch (e) { return new Set(); } },

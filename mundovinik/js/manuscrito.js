@@ -136,7 +136,7 @@ const Manuscrito = App.views.manuscrito = {
       const fn = e.target.closest('.fnote');
       if (fn) this.editNote(fn);
       const mk = e.target.closest('mark.rep');
-      if (mk) Banco.pop(mk, mk.textContent, t => { mk.replaceWith(document.createTextNode(t)); $('#ed').normalize(); this.save(); this.liveCount(); });
+      if (mk) Banco.pop(mk, mk.textContent, t => { mk.replaceWith(document.createTextNode(t)); $('#ed').normalize(); this.save(); this.liveCount(); }, mk);
       const gr = e.target.closest('mark.gruda');
       if (gr) { const r = document.createRange(); r.selectNodeContents(gr); const b = gr.getBoundingClientRect(); Grudadas.menu(r, gr.textContent, b.left, b.bottom, (rg, t) => { gr.replaceWith(document.createTextNode(t)); $('#ed').normalize(); this.save(); this.liveCount(); if (this.asideTab === 'rep') this.renderAside(); }); }
     });
@@ -180,7 +180,7 @@ const Manuscrito = App.views.manuscrito = {
       const w = String(s).trim().replace(/[.,;:!?…"“”'’()\-—]+$/g, ''); if (!w || w.split(/\s+/).length > 3) return App.toast('Selecione uma palavra');
       const rr = r.cloneRange(); const rect = rr.getBoundingClientRect();
       const alvo = { getBoundingClientRect: () => rect };
-      Banco.pop(alvo, w, t => { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rr); document.execCommand('insertText', false, t + (String(rr).endsWith(' ') ? ' ' : '')); this.save(); });
+      Banco.pop(alvo, w, t => { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rr); document.execCommand('insertText', false, t + (String(rr).endsWith(' ') ? ' ' : '')); this.save(); }, rr.startContainer);
     };
     $('#skin').onclick = e => this.skinMenu(e.currentTarget);
   },

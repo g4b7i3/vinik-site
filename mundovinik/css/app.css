@@ -432,3 +432,10 @@ a.btn{text-decoration:none;color:inherit}
 .refhd select{flex:1 1 140px}
 
 .pop.flutua{position:fixed;z-index:80;overflow-y:auto;overscroll-behavior:contain;max-width:calc(100vw - 16px)}
+
+body.focus .ms:has(.desk.esp),body.focus .ms.noaside:has(.desk.esp){grid-template-columns:1fr}
+.ctxlista{display:flex;flex-direction:column;gap:4px;margin:4px 0 2px}
+.ctxop{display:flex;justify-content:space-between;gap:10px;align-items:baseline;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 10px;cursor:pointer;font:inherit;color:inherit}
+.ctxop:hover{border-color:var(--cobalt)}
+.ctxop b{font-weight:600}
+.ctxop span{font-size:12px;color:var(--mute);text-align:right}
