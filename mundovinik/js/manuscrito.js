@@ -261,6 +261,30 @@ const Manuscrito = App.views.manuscrito = {
     if (Date.now() - this.lastSnap > 10 * 60 * 1000) await this.snapshot();
     App.mark(); this.renderList();
   },
+  boxMaiusculas(body) {
+    const box = document.createElement('div'); box.className = 'maibox';
+    box.innerHTML = `<b class="small">Maiúsculas</b>
+      <label class="small row" style="gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="maiauto" ${App.settings.maiuscula !== false ? 'checked' : ''}> Pôr maiúscula sozinho no começo de frase e de fala</label>
+      <p class="small muted" style="margin:0">Depois de "? —" e "! —" fica minúscula, porque ali vem o verbo de fala ("— Vem? — perguntou ela"). Se a maiúscula entrar onde você não quer, Ctrl+Z desfaz só ela.</p>
+      <div class="row" style="margin-top:6px"><button class="btn sm" id="maicap">Consertar este capítulo</button><button class="btn sm" id="mailivro">Consertar o livro inteiro</button></div>`;
+    body.appendChild(box);
+    $('#maiauto', box).onchange = async e => { App.settings.maiuscula = e.target.checked; await App.saveSettings(); };
+    const rodar = async todos => {
+      await this.saveNow();
+      const caps = todos ? this.chs : [this.cur]; let total = 0, mudados = 0;
+      for (const c of caps) {
+        if (!c.html) continue;
+        const { html, trocas } = Maiusculas.consertar(c.html); if (!trocas) continue;
+        await DB.put('snapshots', { id: DB.uid(), bookId: App.book.id, chapterId: c.id, html: c.html, words: c.words, title: c.title, at: Date.now(), label: 'antes das maiúsculas' });
+        c.html = html; const save = { ...c }; delete save._t; await DB.put('chapters', save);
+        total += trocas; mudados++;
+      }
+      if (total) $('#ed').innerHTML = this.cur.html || '<p><br></p>';
+      App.toast(total ? `${total} ${total === 1 ? 'letra virou maiúscula' : 'letras viraram maiúsculas'}${todos ? ' em ' + mudados + ' capítulo' + (mudados === 1 ? '' : 's') : ''}. A versão anterior ficou guardada em Versões.` : 'Nenhuma minúscula fora do lugar.', 5000);
+    };
+    $('#maicap', box).onclick = () => rodar(false);
+    $('#mailivro', box).onclick = () => rodar(true);
+  },
   async snapshot(label) {
     const c = this.cur; if (!c || !c.html) return;
     this.lastSnap = Date.now();
@@ -273,12 +297,14 @@ const Manuscrito = App.views.manuscrito = {
   async leave() { await this.saveNow(); if (this.cur) await this.snapshot('ao sair'); this.toggleFocus(false); clearInterval(this.sprint?.t); this.sprint = null; $('#view').style.overflow = ''; },
   autoReplace(e) {
     if (e.inputType !== 'insertText' || !e.data) return;
+    if (App.settings.maiuscula !== false && Maiusculas.aoDigitar(e)) return;
     const sel = getSelection(); if (!sel.rangeCount) return;
     const r = sel.getRangeAt(0); const node = r.startContainer; if (node.nodeType !== 3) return;
     const off = r.startOffset; const t = node.textContent;
     const rep = (from, len, str) => { const rr = document.createRange(); rr.setStart(node, from); rr.setEnd(node, from + len); sel.removeAllRanges(); sel.addRange(rr); document.execCommand('insertText', false, str); };
     if (e.data === '-' && t[off - 2] === '-') return rep(off - 2, 2, '—');
     if (e.data === ' ' && off === 2 && /^-[\s\u00a0]$/.test(t.slice(0, 2))) { const p = node.parentElement.closest('p'); if (p && p.firstChild === node) return rep(0, 2, '— '); }
+    if (e.data === ' ' && off >= 3 && /[\s\u00a0]-[\s\u00a0]$/.test(t.slice(off - 3, off))) return rep(off - 2, 2, '— ');
     if (e.data === '"') { const prev = t[off - 2]; return rep(off - 1, 1, !prev || /[\s(\[—]/.test(prev) ? '“' : '”'); }
     if (e.data === "'") { const prev = t[off - 2]; return rep(off - 1, 1, !prev || /[\s(\[—]/.test(prev) ? '‘' : '’'); }
     if (e.data === '.' && t.slice(off - 3, off) === '...') return rep(off - 3, 3, '…');
@@ -359,7 +385,7 @@ const Manuscrito = App.views.manuscrito = {
     if (this.asideTab === 'fichas') await this.asideFichas(body);
     if (this.asideTab === 'rep') this.asideRep(body);
     if (this.asideTab === 'versoes') await this.asideVersoes(body);
-    if (this.asideTab === 'rev') Claude.abaRevisao(body);
+    if (this.asideTab === 'rev') { Claude.abaRevisao(body); this.boxMaiusculas(body); }
     if (this.asideTab === 'norte') { await NorteUI.painel(body); const t = document.createElement('div'); body.prepend(t); TRILHA.cartao(t, true); }
   },
   asideNotas(body) {
