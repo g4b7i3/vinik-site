@@ -136,7 +136,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--cobalt);outline:none}
 .sheet{background:var(--paper);color:var(--paper-ink);width:min(100% - 32px, 760px);margin:28px auto 80px;padding:64px clamp(22px,7vw,84px) 90px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 20px 40px -22px rgba(20,30,70,.35);border-radius:3px}
 .sheet .ctitle{font-family:var(--serif);font-size:30px;text-align:center;border:0;background:none;width:100%;color:var(--paper-ink);margin-bottom:28px;font-weight:500;letter-spacing:.3px}
 .sheet .ctitle:focus{outline:1px dashed #c9c4b6}
-.editor{font-family:var(--serif);font-size:var(--efs,19px);line-height:var(--elh,1.75);outline:none;min-height:60vh;text-align:justify;hyphens:auto;-webkit-hyphens:auto}
+.editor{font-family:var(--serif);font-size:var(--efs,19px);line-height:var(--elh,1.75);outline:none;min-height:60vh;text-align:justify;hyphens:manual;-webkit-hyphens:manual}
 .editor p{margin:0;text-indent:1.5em}
 .editor p.noind,.editor p:first-child,.editor p.cena+p{text-indent:0}
 .editor p.cena{text-align:center;text-indent:0;margin:1em 0;letter-spacing:.6em}
@@ -378,9 +378,9 @@ a.btn{text-decoration:none;color:inherit}
 .duo{display:block}
 .refpane[hidden]{display:none!important}
 .desk.esp{overflow:hidden}
-.desk.esp .duo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.desk.esp .duo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 .desk.esp .sheetwrap{overflow:auto;min-height:0}
-.desk.esp .sheet{width:calc(100% - 32px);padding:48px clamp(20px,4vw,56px) 80px}
+.desk.esp .sheet{width:calc(100% - 24px);padding:40px clamp(16px,3vw,48px) 80px}
 .refpane{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--panel)}
 .refhd{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
 .refhd select{flex:1;min-width:0}
@@ -414,3 +414,19 @@ a.btn{text-decoration:none;color:inherit}
   .desk.esp:not(.vermeu) .tools{display:none}
   .refopcoes{grid-template-columns:1fr}
 }
+
+/* Texto em coluna estreita: sem justificar (evita buracos entre as palavras) */
+.sheet,.refbody{container-type:inline-size}
+@container (max-width:560px){.editor,.reftxt{text-align:left}}
+.reftxt{hyphens:manual;-webkit-hyphens:manual}
+/* Palavras grudadas */
+.editor mark.gruda{background:none;color:inherit;text-decoration:underline wavy var(--coral);text-decoration-skip-ink:none;text-underline-offset:3px;cursor:pointer}
+.gpop{z-index:80;width:min(320px,calc(100vw - 16px))}
+.gops{display:flex;flex-wrap:wrap;gap:6px}
+.gops .chip{cursor:pointer;font-size:15px}
+@media(min-width:1101px){
+  .ms:has(.desk.esp){grid-template-columns:190px minmax(0,1fr) 270px}
+  .ms.noaside:has(.desk.esp){grid-template-columns:190px minmax(0,1fr)}
+}
+.refhd{flex-wrap:wrap}
+.refhd select{flex:1 1 140px}

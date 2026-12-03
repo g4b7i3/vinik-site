@@ -137,7 +137,21 @@ const Manuscrito = App.views.manuscrito = {
       if (fn) this.editNote(fn);
       const mk = e.target.closest('mark.rep');
       if (mk) Banco.pop(mk, mk.textContent, t => { mk.replaceWith(document.createTextNode(t)); $('#ed').normalize(); this.save(); this.liveCount(); });
+      const gr = e.target.closest('mark.gruda');
+      if (gr) { const r = document.createRange(); r.selectNodeContents(gr); const b = gr.getBoundingClientRect(); Grudadas.menu(r, gr.textContent, b.left, b.bottom, (rg, t) => { gr.replaceWith(document.createTextNode(t)); $('#ed').normalize(); this.save(); this.liveCount(); if (this.asideTab === 'rep') this.renderAside(); }); }
     });
+    /* botão direito (ou toque longo) numa palavra grudada abre as correções; o segundo clique abre o menu normal */
+    ed.addEventListener('contextmenu', e => {
+      if (!Grudadas.lista) return;
+      let node, off;
+      if (document.caretRangeFromPoint) { const c = document.caretRangeFromPoint(e.clientX, e.clientY); if (c) { node = c.startContainer; off = c.startOffset; } }
+      else if (document.caretPositionFromPoint) { const c = document.caretPositionFromPoint(e.clientX, e.clientY); if (c) { node = c.offsetNode; off = c.offset; } }
+      const tr = Grudadas.trechoEm(node, off); if (!tr || !Grudadas.opcoes(tr.texto).length) return;
+      if (this.ctxTexto === tr.texto && Date.now() - this.ctxNativo < 6000) { this.ctxTexto = null; $('.gpop')?.remove(); return; }
+      e.preventDefault(); this.ctxNativo = Date.now(); this.ctxTexto = tr.texto;
+      Grudadas.menu(tr.range, tr.texto, e.clientX, e.clientY, (rg, t) => this.trocarTrecho(rg, t));
+    });
+    setTimeout(() => Grudadas.carregar(), 1500);
     $('#ctitle').oninput = () => { this.cur.title = $('#ctitle').value; this.save(); this.renderList(); };
     $$('[data-cmd]').forEach(b => b.onmousedown = e => { e.preventDefault(); document.execCommand(b.dataset.cmd); this.save(); });
     $('#cena').onmousedown = e => { e.preventDefault(); this.insertBlock('<p class="cena">* * *</p><p><br></p>'); };
@@ -161,6 +175,8 @@ const Manuscrito = App.views.manuscrito = {
       const s = getSelection(); if (!s.rangeCount || !$('#ed').contains(s.anchorNode)) return App.toast('Selecione uma palavra no texto');
       let r = s.getRangeAt(0);
       if (r.collapsed) { s.modify?.('move', 'backward', 'word'); s.modify?.('extend', 'forward', 'word'); r = s.getRangeAt(0); }
+      const tr = Grudadas.lista && Grudadas.trechoEm(s.anchorNode, s.anchorOffset);
+      if (tr && Grudadas.opcoes(tr.texto).length) { const b = tr.range.getBoundingClientRect(); return Grudadas.menu(tr.range, tr.texto, b.left, b.bottom, (rg, t) => this.trocarTrecho(rg, t)); }
       const w = String(s).trim().replace(/[.,;:!?…"“”'’()\-—]+$/g, ''); if (!w || w.split(/\s+/).length > 3) return App.toast('Selecione uma palavra');
       const rr = r.cloneRange(); const rect = rr.getBoundingClientRect();
       const alvo = { getBoundingClientRect: () => rect };
@@ -408,6 +424,10 @@ const Manuscrito = App.views.manuscrito = {
     const vagas = Object.entries(vc).map(([w, total]) => ({ w, total })).sort((a, b) => b.total - a.total);
     return { near: near.slice(0, 25), freq, mul, mente, vagas, total: toks.length };
   },
+  trocarTrecho(rg, t) {
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+    document.execCommand('insertText', false, t); this.save(); this.liveCount();
+  },
   synOf(w) { return SINONIMOS[w.toLowerCase()] || null; },
   synPop(mk) {
     $('.pop')?.remove();
@@ -434,6 +454,7 @@ const Manuscrito = App.views.manuscrito = {
     const list = (arr, key) => arr.map(x => `<button data-w="${esc(x.w)}"><span><b>${esc(x.w)}</b>${this.synOf(x.w) ? ' <span class="small" style="color:var(--cobalt)">· sinônimos</span>' : ''}${key === 'near' ? ` <span class="muted small">${x.n} ${x.n === 1 ? 'vez' : 'vezes'} perto</span>` : ''}</span><span class="muted">${x.total}×</span></button>`).join('');
     body.innerHTML = `<p class="small muted" style="margin:0">Palavras que voltam a aparecer a menos de 60 palavras de distância. Toque numa delas para marcar no texto; depois toque numa marcação para ver sinônimos e trocar.</p>
       <div class="replist">${list(a.near, 'near') || '<span class="small muted">Nada repetido de perto. Bom sinal.</span>'}</div>
+      <div id="grudBox"></div>
       ${a.mul.length ? `<b class="small">Muletas</b><div class="replist">${list(a.mul)}</div>` : ''}
       <div class="chip">Advérbios em -mente: <b>${a.mente.length}</b>${a.total ? ' · 1 a cada ' + Math.round(a.total / Math.max(1, a.mente.length)) + ' palavras' : ''}</div>
       ${a.mente.length ? `<div class="replist">${list([...new Set(a.mente)].map(w => ({ w, total: a.mente.filter(x => x === w).length })))}</div>` : ''}
@@ -442,6 +463,13 @@ const Manuscrito = App.views.manuscrito = {
       <button class="btn sm" id="bancoBt">${ic('book')} ${Banco.dados ? 'Banco de palavras carregado' : 'Carregar banco de palavras'}</button>
       <button class="btn sm" id="clr">Limpar marcações</button>`;
     $$('#abody [data-w]').forEach(b => b.onclick = () => { $$('#abody [data-w]').forEach(x => x.classList.toggle('on', x === b)); this.highlight(b.dataset.w); });
+    Grudadas.carregar().then(ok => {
+      const box = $('#grudBox'); if (!ok || !box) return;
+      const g = Grudadas.achar($('#ed').innerText);
+      if (!g.length) return;
+      box.innerHTML = `<b class="small">Palavras grudadas</b><p class="small muted" style="margin:0">Faltou um espaço. Toque para marcar no texto e depois toque na marcação para corrigir.</p><div class="replist">${g.map(w => `<button data-g="${esc(w)}"><span><b>${esc(w)}</b></span><span class="muted small">corrigir</span></button>`).join('')}</div>`;
+      $$('[data-g]', box).forEach(b => b.onclick = () => { $$('#abody [data-w],#abody [data-g]').forEach(x => x.classList.toggle('on', x === b)); this.highlight(b.dataset.g, 'gruda'); });
+    });
     $('#clr').onclick = () => { this.clearMarks(); $$('#abody [data-w]').forEach(x => x.classList.remove('on')); };
     $('#bancoBt').onclick = async () => { if (!Banco.dados && !(await Banco.carregar())) { await Banco.subir(); } else App.toast('Banco pronto: toque numa palavra marcada ou selecione uma e use o botão do livro na barra'); this.renderAside(); };
   },

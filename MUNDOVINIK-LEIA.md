@@ -31,3 +31,9 @@ Opcional: `CLAUDE_MODELO` troca o modelo (padrão `claude-sonnet-5-5`).
 Abre uma história de referência ao lado do capítulo, só para leitura. No celular, alterna entre "Referência" e "Meu texto".
 A história pode vir do Claude (a partir de uma ideia, gênero e tamanho), de texto colado, de arquivo (.docx, .epub, .txt, .md) ou de outro livro seu do app.
 As referências ficam na gaveta "referencias" e sincronizam entre aparelhos; o lugar onde você parou de ler fica guardado em cada aparelho.
+
+## Palavras grudadas
+
+Clique com o botão direito (no celular, toque longo) numa palavra sem espaço, como "ficavanoite" ou "aí.Isso", e o app oferece a correção. Um segundo clique direito na mesma palavra abre o menu normal do navegador.
+A aba Palavras também lista as grudadas do capítulo.
+A lista de palavras (dados/lista-pt.txt) vem do wordfreq, de Robyn Speer, licença CC BY-SA 4.0.
