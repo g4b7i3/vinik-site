@@ -65,13 +65,12 @@ const Banco = {
   /* popover de trocas para uma palavra marcada ou selecionada */
   async pop(alvo, palavra, aoEscolher) {
     $('.pop')?.remove();
-    const desk = $('#desk'); const r = alvo.getBoundingClientRect(), dr = desk.getBoundingClientRect();
+    const r = alvo.getBoundingClientRect();
     const pop = document.createElement('div'); pop.className = 'pop'; pop.style.width = '320px';
-    pop.style.left = Math.max(8, Math.min(r.left - dr.left, dr.width - 330)) + 'px'; pop.style.top = (r.bottom - dr.top + desk.scrollTop + 6) + 'px';
-    desk.style.position = 'relative'; desk.appendChild(pop);
     const vaga = OFICIO.VAGAS[palavra.toLowerCase()];
     const sin = SINONIMOS[palavra.toLowerCase()];
     pop.innerHTML = `<div class="row" style="justify-content:space-between"><b style="font-family:var(--disp);font-size:18px">${esc(palavra)}</b><button class="iconbtn" data-x aria-label="Fechar">${ic('x')}</button></div>${vaga ? `<p class="small" style="margin:4px 0 8px;color:var(--coral)">${esc(vaga)}</p>` : ''}<div id="bancoTrocas"><p class="small muted">Procurando no banco…</p></div>`;
+    App.flutua(pop, r);
     $('[data-x]', pop).onclick = () => pop.remove();
     setTimeout(() => addEventListener('mousedown', function f(e) { if (!pop.contains(e.target)) { pop.remove(); removeEventListener('mousedown', f); } }), 10);
     const d = await this.carregar();
@@ -79,7 +78,7 @@ const Banco = {
     const box = $('#bancoTrocas', pop); if (!box) return;
     let html = '';
     if (sin) html += `<div class="small muted" style="margin-top:4px">Sinônimos de uso frequente</div><div class="row" style="gap:6px;margin:4px 0 8px">${sin.map(x => `<button class="chip" data-s="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
-    grupos.forEach(g => { html += `<div class="small muted" style="margin-top:6px">${esc(g.titulo)} · ${g.tipo}${g.forma !== palavra.toLowerCase() ? ' (de “' + esc(g.forma) + '”)' : ''}</div><div class="row" style="gap:6px;margin:4px 0">${g.palavras.map(x => `<button class="chip" data-s="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; });
+    grupos.forEach(g => { html += `<div class="small muted" style="margin-top:6px">${g.titulo ? esc(g.titulo) + ' · ' + g.tipo : g.tipo[0].toUpperCase() + g.tipo.slice(1)}${g.forma !== palavra.toLowerCase() ? ' (de “' + esc(g.forma) + '”)' : ''}</div><div class="row" style="gap:6px;margin:4px 0">${g.palavras.map(x => `<button class="chip" data-s="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; });
     if (!d) html += `<p class="small muted">O banco de palavras ainda não foi carregado. <button class="btn sm" data-sobe>Carregar banco</button></p>`;
     else if (!grupos.length && !sin) html += '<p class="small muted">Não achei essa palavra no banco. Tente a forma de dicionário (o infinitivo, o masculino singular).</p>';
     if (grupos.length) html += '<p class="small muted" style="margin:8px 0 0">As trocas vêm na forma de dicionário; ajuste o tempo do verbo e o plural ao colar. Fonte: dicionário analógico de F. F. dos Santos Azevedo.</p>';

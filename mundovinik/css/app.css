@@ -430,3 +430,5 @@ a.btn{text-decoration:none;color:inherit}
 }
 .refhd{flex-wrap:wrap}
 .refhd select{flex:1 1 140px}
+
+.pop.flutua{position:fixed;z-index:80;overflow-y:auto;overscroll-behavior:contain;max-width:calc(100vw - 16px)}

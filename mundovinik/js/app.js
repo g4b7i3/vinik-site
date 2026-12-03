@@ -84,6 +84,17 @@ const App = {
     const t = this.settings.theme;
     if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
   },
+  /* põe um balão flutuante perto de um ponto, sempre dentro da tela e com rolagem própria */
+  flutua(pop, r) {
+    pop.classList.add('flutua'); document.body.appendChild(pop);
+    const w = Math.min(pop.offsetWidth || 320, innerWidth - 16);
+    pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+    const baixo = innerHeight - r.bottom - 14, cima = r.top - 14;
+    if (baixo >= 300 || baixo >= cima) { pop.style.top = (r.bottom + 6) + 'px'; pop.style.maxHeight = Math.max(160, baixo) + 'px'; }
+    else { pop.style.bottom = (innerHeight - r.top + 6) + 'px'; pop.style.maxHeight = Math.max(160, cima) + 'px'; }
+    const desk = $('#desk');
+    if (desk) { const f = () => { pop.remove(); desk.removeEventListener('scroll', f); }; setTimeout(() => desk.addEventListener('scroll', f, { passive: true }), 50); }
+  },
   async saveSettings() { await DB.put('meta', this.settings); },
   /* ajustes que valem em todos os aparelhos (vão para a nuvem) */
   async carregarAjustes() { const a = await DB.get('ajustes', 'geral'); if (a && this.settings) this.settings.dailyGoal = a.dailyGoal || 0; },

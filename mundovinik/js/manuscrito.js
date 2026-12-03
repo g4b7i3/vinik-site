@@ -433,15 +433,13 @@ const Manuscrito = App.views.manuscrito = {
     $('.pop')?.remove();
     const w = mk.textContent, list = this.synOf(w);
     const total = $$('#ed mark.rep').length;
-    const r = mk.getBoundingClientRect(), dr = $('#desk').getBoundingClientRect();
+    const r = mk.getBoundingClientRect();
     const pop = document.createElement('div'); pop.className = 'pop';
-    pop.style.left = Math.max(8, Math.min(r.left - dr.left, dr.width - 310)) + 'px';
-    pop.style.top = (r.bottom - dr.top + $('#desk').scrollTop + 6) + 'px';
     pop.innerHTML = `<div class="row" style="justify-content:space-between"><b style="font-family:var(--disp);font-size:18px">${esc(w)}</b><button class="iconbtn" data-x>${ic('x')}</button></div>
       <p class="small muted" style="margin:4px 0 10px">Aparece ${total} ${total === 1 ? 'vez' : 'vezes'} neste capítulo.${list ? ' Trocar esta por:' : ''}</p>
       ${list ? `<div class="row" style="gap:6px">${list.map(x => `<button class="chip" data-s="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '<p class="small muted" style="margin:0">Não tenho sinônimos guardados para esta palavra. Vale reescrever a frase ou cortar.</p>'}
       <div class="row" style="margin-top:10px"><button class="btn sm ghost" data-n>Próxima ocorrência</button></div>`;
-    $('#desk').style.position = 'relative'; $('#desk').appendChild(pop);
+    App.flutua(pop, r);
     $('[data-x]', pop).onclick = () => pop.remove();
     $('[data-n]', pop).onclick = () => { const ms = $$('#ed mark.rep'); const nx = ms[(ms.indexOf(mk) + 1) % ms.length]; nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => this.synPop(nx), 300); };
     $$('[data-s]', pop).forEach(b => b.onclick = () => {

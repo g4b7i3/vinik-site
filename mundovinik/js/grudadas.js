@@ -70,11 +70,7 @@ const Grudadas = {
     pop.innerHTML = `<div class="row" style="justify-content:space-between;gap:8px"><b style="font-family:var(--disp);font-size:17px;word-break:break-all">${esc(texto)}</b><button class="iconbtn" data-x>${ic('x')}</button></div>
       ${ops.length ? `<p class="small muted" style="margin:4px 0 8px">Parece que faltou um espaço. Trocar por:</p><div class="gops">${ops.map((o, i) => `<button class="chip" data-i="${i}">${esc(o.t)}</button>`).join('')}</div>` : '<p class="small muted" style="margin:4px 0 8px">Não achei nenhuma correção para esta palavra.</p>'}
       <div class="row" style="margin-top:10px;gap:6px"><button class="btn sm ghost" data-sin>${ic('book')} Sinônimos</button><button class="btn sm ghost" data-ig>Está certa</button></div>`;
-    document.body.appendChild(pop);
-    const w = pop.offsetWidth, h = pop.offsetHeight;
-    pop.style.position = 'fixed';
-    pop.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
-    pop.style.top = Math.max(8, y + h + 12 > innerHeight ? y - h - 12 : y + 12) + 'px';
+    App.flutua(pop, { left: x, top: y - 4, bottom: y + 4 });
     const fechar = () => { pop.remove(); removeEventListener('pointerdown', fora, true); };
     const fora = e => { if (!pop.contains(e.target)) fechar(); };
     setTimeout(() => addEventListener('pointerdown', fora, true), 0);
