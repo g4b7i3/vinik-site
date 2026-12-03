@@ -122,6 +122,7 @@ const Manuscrito = App.views.manuscrito = {
     this.renderList();
     this.load(this.cur);
     $('#esp').onclick = () => Espelho.alternar();
+    if (!App.book.maiusc1 && App.settings.maiuscula !== false) setTimeout(async () => { App.book.maiusc1 = Date.now(); await App.saveBook(); await this.consertarMaiusculas(true, true); }, 800);
     Espelho.montar();
   },
   bind() {
@@ -269,7 +270,10 @@ const Manuscrito = App.views.manuscrito = {
       <div class="row" style="margin-top:6px"><button class="btn sm" id="maicap">Consertar este capítulo</button><button class="btn sm" id="mailivro">Consertar o livro inteiro</button></div>`;
     body.appendChild(box);
     $('#maiauto', box).onchange = async e => { App.settings.maiuscula = e.target.checked; await App.saveSettings(); };
-    const rodar = async todos => {
+    $('#maicap', box).onclick = () => this.consertarMaiusculas(false);
+    $('#mailivro', box).onclick = () => this.consertarMaiusculas(true);
+  },
+  async consertarMaiusculas(todos, silencioso) {
       await this.saveNow();
       const caps = todos ? this.chs : [this.cur]; let total = 0, mudados = 0;
       for (const c of caps) {
@@ -280,10 +284,8 @@ const Manuscrito = App.views.manuscrito = {
         total += trocas; mudados++;
       }
       if (total) $('#ed').innerHTML = this.cur.html || '<p><br></p>';
+      if (silencioso && !total) return;
       App.toast(total ? `${total} ${total === 1 ? 'letra virou maiúscula' : 'letras viraram maiúsculas'}${todos ? ' em ' + mudados + ' capítulo' + (mudados === 1 ? '' : 's') : ''}. A versão anterior ficou guardada em Versões.` : 'Nenhuma minúscula fora do lugar.', 5000);
-    };
-    $('#maicap', box).onclick = () => rodar(false);
-    $('#mailivro', box).onclick = () => rodar(true);
   },
   async snapshot(label) {
     const c = this.cur; if (!c || !c.html) return;
